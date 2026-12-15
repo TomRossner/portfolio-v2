@@ -25,7 +25,23 @@ export const getTechnologies = async () => {
   return techs.map((t) => ({ ...t, logo: withBase(t.logo) }));
 };
 
-export const RESUME_URL = `${BASE_URL}/api/resume`;
+/**
+ * About text from the dashboard, split into paragraphs (blank-line separated).
+ * Each paragraph is a list of { text, bold } segments; **double asterisks** mark bold.
+ */
+export const parseAbout = (text) =>
+  text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => p.split('**').map((part, i) => ({ text: part, bold: i % 2 === 1 })));
+
+export const getAbout = async () => {
+  const { text } = await getJSON('/api/public/about');
+  return parseAbout(text);
+};
+
+export const RESUME_URL =`${BASE_URL}/api/resume`;
 
 export const downloadResume = () => {
   const link = document.createElement('a');
