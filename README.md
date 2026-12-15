@@ -1,70 +1,48 @@
-# Getting Started with Create React App
+# Tom Rossner — Portfolio
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Personal portfolio built with **Next.js (App Router)**, **TypeScript** and **Tailwind CSS v4**. Every page is statically pre-rendered.
 
-## Available Scripts
+## Getting started
 
-In the project directory, you can run:
+```bash
+npm install
+npm run dev     # http://localhost:3000
+npm run build   # production build
+npm start       # serve the production build
+npm run lint    # type-check
+```
 
-### `npm start`
+## Environment variables
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Copy `.env.example` to `.env.local`:
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | URL of the email backend that receives `POST /send-email` from the contact form (was `REACT_APP_PRODUCTION_URL`). Defaults to `http://localhost:5005`. |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL, used to build absolute social-preview image URLs. |
 
-### `npm test`
+## Project structure
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```
+src/
+├── app/                  # Routes: /, /about, /projects, /projects/[slug], /contact
+├── components/           # Layout, UI, project and contact components
+├── data/
+│   ├── projects.ts       # Project content: copy, features, links, cover & demo video
+│   ├── tech.ts           # Tech logos and the About-page stack
+│   └── site.ts           # Name, contact details, nav links
+└── lib/                  # Theme script, button styles, API client
+public/
+├── projects/<slug>/      # cover.jpg + demo.mp4 for each project
+└── tech/                 # Technology logos
+```
 
-### `npm run build`
+## Adding or updating a project
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+1. Add an entry to `src/data/projects.ts`.
+2. Put a `cover.jpg` (16:9, ~1280×720) in `public/projects/<slug>/`.
+3. Optionally add a short muted screen recording as `demo.mp4` and set `media.video`. Cards play it on hover (or on scroll on touch devices); the project page shows it with controls. To keep files small:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+   ```bash
+   ffmpeg -i recording.mov -an -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -movflags +faststart -vf scale=1280:-2 demo.mp4
+   ```

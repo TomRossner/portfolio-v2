@@ -1,0 +1,204 @@
+import type { TechKey } from "./tech";
+
+export type FeatureGroup = {
+  title: string;
+  items: string[];
+};
+
+export type ProjectMedia = {
+  /** Still image used as the card background and video poster. */
+  cover: string;
+  /**
+   * Optional short screen recording (muted, looping) that walks through the
+   * app's key features. Drop an .mp4 into /public/projects/<slug>/ and point
+   * this at it to enable it.
+   */
+  video?: string;
+};
+
+export type Project = {
+  slug: string;
+  name: string;
+  tagline: string;
+  summary: string;
+  /** Longer description shown on the project page. */
+  description: string[];
+  platform: string;
+  type: "Desktop app" | "Web app";
+  /** Three short selling points shown on the card. */
+  highlights: string[];
+  features: FeatureGroup[];
+  tech: TechKey[];
+  links: {
+    repo: string;
+    live?: string;
+    download?: string;
+  };
+  media: ProjectMedia;
+};
+
+export const projects: Project[] = [
+  {
+    slug: "strimz",
+    name: "Strimz",
+    tagline: "Stream movies straight from torrents",
+    summary:
+      "A desktop app for browsing movies and streaming them directly from torrent files or magnet links, on your computer or on a Chromecast TV, without waiting for the download to finish.",
+    description: [
+      "Strimz lets you open a .torrent file, paste a magnet link or pick a movie from the built-in library, and playback starts as soon as enough of it has arrived. It registers itself as a .torrent handler, so double-clicking a torrent opens it straight in the player.",
+      "Under the hood an Electron shell launches a local Node.js + WebTorrent backend that streams pieces to a React player over a token-protected local API. FFmpeg converts audio codecs the player can't decode, and transcodes 4K/HDR movies on the fly for Chromecast, using the GPU encoder when one is available.",
+    ],
+    platform: "Windows · macOS · Linux",
+    type: "Desktop app",
+    highlights: [
+      "Instant playback from torrents & magnet links",
+      "Cast to Chromecast with on-the-fly transcoding",
+      "Auto-synced subtitles in any language",
+    ],
+    features: [
+      {
+        title: "Browse & discover",
+        items: [
+          "Movie library with search, genre/quality/rating/year filters and sorting",
+          "Home rails: In theatres, Trending, Because you watched…, Continue watching",
+          "Movie pages with trailer, cast, quality tags and torrent health",
+          "Favorites, watch list, custom lists and watch history",
+        ],
+      },
+      {
+        title: "Streaming & casting",
+        items: [
+          "Stream from the library, a .torrent file or a magnet link",
+          "Resume where you left off, play-next overlay and keyboard shortcuts",
+          "Chromecast discovery and full remote control from the app",
+          "4K → 1080p and DTS/TrueHD → AC3 conversion so any TV can play it",
+        ],
+      },
+      {
+        title: "Subtitles",
+        items: [
+          "Automatic OpenSubtitles search, best matches first",
+          "Audio-based auto-sync with frame-rate correction and manual delay",
+          "Correct right-to-left rendering for Hebrew and Arabic",
+        ],
+      },
+      {
+        title: "Downloads & app",
+        items: [
+          "Downloads manager with pause, queue, resume after restart and disk-space checks",
+          "Popcorn Catch: a mini-game to play while a movie loads",
+          "Auto-updates from GitHub releases with an in-app changelog, system tray",
+        ],
+      },
+    ],
+    tech: ["electron", "typescript", "react", "redux", "nodejs", "express", "socketio", "tailwind"],
+    links: {
+      repo: "https://github.com/TomRossner/strimz",
+      download: "https://github.com/TomRossner/strimz/releases/latest",
+    },
+    media: {
+      cover: "/projects/strimz/cover.jpg",
+    },
+  },
+  {
+    slug: "ktivapp",
+    name: "KtivApp",
+    tagline: "Hebrew-to-Arabic transcription tool",
+    summary:
+      "A desktop app that turns Arabic typed with Hebrew letters into Arabic script as you type, with a fully customizable transcription dictionary.",
+    description: [
+      "Typing Arabic on a Hebrew keyboard is slow. KtivApp lets you write Arabic phonetically with Hebrew letters and transcribes it into Arabic script in real time, including letters that don't exist in Hebrew (e.g. \u2067ח'\u2069 → \u2067خ\u2069, \u2067ע'\u2069 → \u2067غ\u2069) and vowel marks via Alt shortcuts.",
+      "The transcription engine matches two-character combinations before single letters, flags characters it doesn't recognise, and reads from a dictionary you can extend or override. Your settings and custom entries are saved locally, and the app updates itself from GitHub releases.",
+    ],
+    platform: "Windows · macOS · Linux",
+    type: "Desktop app",
+    highlights: [
+      "Real-time transcription as you type",
+      "Editable dictionary with custom overrides",
+      "Arabic fonts, font size and dark mode",
+    ],
+    features: [
+      {
+        title: "Transcription",
+        items: [
+          "Live auto-transcribe, or transcribe on demand",
+          "Multi-character mappings (e.g. \u2067ת'\u2069 → \u2067ث\u2069) and vowel marks with Alt shortcuts",
+          "Warns about characters that have no mapping",
+          "One-click copy of the Arabic output",
+        ],
+      },
+      {
+        title: "Dictionary",
+        items: [
+          "Built-in reference of every letter and vowel mapping",
+          "Add, edit and delete custom entries that override the defaults",
+          "Custom dictionary persisted between sessions",
+        ],
+      },
+      {
+        title: "Personalisation",
+        items: [
+          "Arabic fonts: Calibri, Times New Roman, Gulzar, IBM Plex Sans Arabic",
+          "Adjustable default font size",
+          "Light and dark themes, responsive right-to-left layout",
+        ],
+      },
+    ],
+    tech: ["electron", "typescript", "react", "vite", "tailwind"],
+    links: {
+      repo: "https://github.com/TomRossner/ktivapp",
+      download: "https://github.com/TomRossner/ktivapp/releases/latest",
+    },
+    media: {
+      cover: "/projects/ktivapp/cover.jpg",
+      video: "/projects/ktivapp/demo.mp4",
+    },
+  },
+  {
+    slug: "wordle",
+    name: "Wordle",
+    tagline: "Word guessing game",
+    summary:
+      "A take on the classic word game: find the secret 5-letter word in 6 attempts, with color-coded hints, an on-screen keyboard and sound effects.",
+    description: [
+      "Each guess is scored with a two-pass algorithm: exact matches are marked green first, then misplaced letters are marked yellow from the letters that remain, so repeated letters are always scored correctly.",
+      "Guesses are validated against a word list, invalid or short words shake the row, and the on-screen keyboard mirrors every hint so you can play with a mouse, touch or a physical keyboard.",
+    ],
+    platform: "Browser",
+    type: "Web app",
+    highlights: [
+      "Accurate scoring for repeated letters",
+      "Physical & on-screen keyboard support",
+      "Animations, sounds and end-of-game modal",
+    ],
+    features: [
+      {
+        title: "Gameplay",
+        items: [
+          "Random secret word every game, 6 attempts",
+          "Green / yellow / gray hints with flip animations",
+          "Word-list validation with shake feedback",
+        ],
+      },
+      {
+        title: "Experience",
+        items: [
+          "On-screen keyboard that reflects every hint",
+          "Keyboard input: letters, Enter and Backspace",
+          "Sound effects and a win / game-over modal with replay",
+        ],
+      },
+    ],
+    tech: ["react", "typescript", "css"],
+    links: {
+      repo: "https://github.com/TomRossner/wordlev2",
+      live: "https://tomrossner.github.io/wordlev2",
+    },
+    media: {
+      cover: "/projects/wordle/cover.jpg",
+      video: "/projects/wordle/demo.mp4",
+    },
+  },
+];
+
+export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
