@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: project.name,
     description: project.summary,
-    openGraph: project.media ? { images: [project.media.cover] } : undefined,
+    openGraph: project.media?.cover ? { images: [project.media.cover] } : undefined,
   };
 }
 

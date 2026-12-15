@@ -1,5 +1,11 @@
 import { FALLBACK_ABOUT } from "@/data/about";
-import { fallbackProjects, projectDetails, type FeatureGroup, type ProjectMedia } from "@/data/projects";
+import {
+  fallbackProjects,
+  projectDetails,
+  type FeatureGroup,
+  type ProjectDetails,
+  type ProjectMedia,
+} from "@/data/projects";
 import { isMonoLogo, STACK, TECH, type Tech } from "@/data/tech";
 
 /*
@@ -24,6 +30,15 @@ type ApiProject = {
   repoLink: string;
   webPage?: string;
   technologies: ApiTechnology[];
+  // Project page details, edited in the dashboard. Content APIs older than these
+  // fields don't send them; the built-in `projectDetails` are used then.
+  overview?: string[];
+  platform?: string;
+  type?: string;
+  highlights?: string[];
+  features?: FeatureGroup[];
+  cover?: string;
+  video?: string;
 };
 
 export type Project = {
@@ -80,10 +95,23 @@ export const slugify = (name: string) =>
 
 const toTech = ({ name, logo }: ApiTechnology): Tech => ({ name, logo, mono: isMonoLogo(name) });
 
-/** Merges an API project with its local details (description, features, media…). */
+/** The project page details from the API, or the built-in ones when it sends none. */
+function detailsOf(p: Omit<ApiProject, "id">, slug: string): ProjectDetails {
+  if (!Array.isArray(p.highlights)) return projectDetails[slug] ?? {};
+  return {
+    description: p.overview?.length ? p.overview : undefined,
+    platform: p.platform,
+    type: p.type,
+    highlights: p.highlights,
+    features: p.features,
+    media: p.cover || p.video ? { cover: p.cover, video: p.video } : undefined,
+  };
+}
+
+/** Turns an API project (or a built-in fallback one) into what the pages render. */
 function toProject(p: Omit<ApiProject, "id">): Project {
   const slug = slugify(p.name);
-  const details = projectDetails[slug] ?? {};
+  const details = detailsOf(p, slug);
   // A GitHub releases page is a download link; anything else is a live app.
   const isDownload = !!p.webPage && /\/releases(\/|$)/.test(p.webPage);
 

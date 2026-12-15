@@ -1,17 +1,18 @@
 import type { TechKey } from "./tech";
 
 /*
- * Projects come from the content API (edited in the admin dashboard at
- * admin.tomrossner.dev): name, short description, description, links,
- * technologies and their order.
+ * Projects come from the content API and are edited in the admin dashboard at
+ * admin.tomrossner.dev: everything on the card and the project page, including
+ * the cover image and demo video.
  *
- * The API has no fields for the richer project page, so those live here in
- * `projectDetails`, keyed by the project's slug (its name, lower-cased, with
- * spaces as dashes: "KtivApp" -> "ktivapp"). A project added in the dashboard
- * without an entry here still shows up, as a plain card.
- *
- * `fallbackProjects` is only used when the API can't be reached at build time
- * (or in local development without the API running).
+ * The data below is only a built-in fallback:
+ * - `fallbackProjects` + `projectDetails` when the API can't be reached at
+ *   build time (or in local development without the API running);
+ * - `projectDetails` alone for a content API older than the project page
+ *   fields, keyed by slug (the name lower-cased, with spaces as dashes:
+ *   "KtivApp" -> "ktivapp").
+ * The content API was seeded with these details, so editing them here doesn't
+ * change the live site: edit projects in the dashboard instead.
  */
 
 export type FeatureGroup = {
@@ -21,7 +22,7 @@ export type FeatureGroup = {
 
 export type ProjectMedia = {
   /** Still image used as the card background and video poster. */
-  cover: string;
+  cover?: string;
   /** Optional short muted screen recording that walks through the key features. */
   video?: string;
 };
@@ -30,7 +31,8 @@ export type ProjectDetails = {
   /** Longer description shown on the project page (defaults to the API description). */
   description?: string[];
   platform?: string;
-  type?: "Desktop app" | "Web app";
+  /** e.g. "Desktop app" or "Web app" */
+  type?: string;
   /** Short selling points shown on the card. */
   highlights?: string[];
   features?: FeatureGroup[];
