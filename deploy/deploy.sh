@@ -9,6 +9,7 @@
 #   --replace     an nginx site already serves this domain: disable it (backed up) and use this one
 #   --no-www      don't also serve www.<domain>
 #   --port N      local port for the app (default 3100)
+#   --rollback    undo the last nginx switch: re-enable the configs it replaced and stop the app
 #
 # What it does, without touching other apps:
 #   - installs a private Node.js 22 in /opt/node-22 (the system Node, if any, is left alone)
@@ -37,6 +38,7 @@ ENV_FILE="/etc/$APP.env"
 PORT=3100
 REPLACE=0
 WWW=1
+ROLLBACK=0
 
 log() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!! %s\033[0m\n' "$*"; }
@@ -50,12 +52,31 @@ while [[ $# -gt 0 ]]; do
     --replace) REPLACE=1 ;;
     --no-www) WWW=0 ;;
     --port) PORT="${2:?--port needs a value}"; shift ;;
+    --rollback) ROLLBACK=1 ;;
     *) die "Unknown option: $1" ;;
   esac
   shift
 done
 
 [[ $EUID -eq 0 ]] || die "Run as root (or with sudo)."
+
+if [[ $ROLLBACK -eq 1 ]]; then
+  BACKUP_DIR=$(find /root -maxdepth 1 -type d -name 'nginx-backup-*' | sort | tail -1)
+  [[ -n "$BACKUP_DIR" ]] || die "No backup found in /root/nginx-backup-*."
+  log "Restoring nginx from $BACKUP_DIR"
+  rm -f "/etc/nginx/sites-enabled/$APP"
+  for f in /etc/nginx/sites-enabled/*.disabled-by-"$APP" /etc/nginx/conf.d/*.disabled-by-"$APP"; do
+    [[ -e "$f" ]] && mv "$f" "${f%.disabled-by-$APP}"
+  done
+  if [[ -f "$BACKUP_DIR/links" ]]; then
+    while IFS=$'\t' read -r link target; do ln -sfn "$target" "$link"; done < "$BACKUP_DIR/links"
+  fi
+  nginx -t || die "nginx config test failed after restoring; check $BACKUP_DIR."
+  systemctl reload nginx
+  systemctl disable --now "$APP" 2>/dev/null || true
+  log "Rolled back: nginx serves the previous site again, and the $APP service is stopped."
+  exit 0
+fi
 command -v apt-get >/dev/null || die "This script expects Ubuntu or Debian."
 
 SERVER_NAMES="$DOMAIN"
@@ -216,22 +237,38 @@ if [[ ${#conflicts[@]} -gt 0 ]]; then
     warn "Re-run with --replace to disable those configs (they are backed up) and serve the portfolio instead."
     exit 0
   fi
+  # Only replace files that serve nothing but this domain: a file that also serves,
+  # say, admin.$DOMAIN must be edited by hand, or that other site would go down.
+  ours=(-e "_")
+  for n in $SERVER_NAMES; do ours+=(-e "$n"); done
+  for f in "${conflicts[@]}"; do
+    others=$(grep -hoE 'server_name[^;]*' "$f" | sed 's/server_name//' | tr -s ' \t' '\n' | sed '/^$/d' | sort -u \
+      | grep -vxF "${ours[@]}" || true)
+    if [[ -n "$others" ]]; then
+      die "$f also serves: $(echo "$others" | tr '\n' ' ')- not replacing it. Move the $DOMAIN server blocks out of it, then re-run."
+    fi
+  done
+  log "Routes in the configs being replaced (the app itself serves /, /api/public, /api/resume and /uploads):"
+  grep -hE '^\s*location' "${conflicts[@]}" | sed 's/^\s*/   /' | sort -u || true
 fi
 
 log "Writing nginx site $SITE"
 mkdir -p "$BACKUP_DIR"
 [[ -f "$SITE" ]] && cp -a "$SITE" "$BACKUP_DIR/"
+: > "$BACKUP_DIR/links"
 for f in "${conflicts[@]}"; do
   cp -aL "$f" "$BACKUP_DIR/"
-  if [[ -L "$f" ]]; then rm "$f"; else mv "$f" "$f.disabled-by-$APP"; fi
+  if [[ -L "$f" ]]; then
+    # Remember where the link pointed so a rollback recreates it exactly.
+    printf '%s\t%s\n' "$f" "$(readlink "$f")" >> "$BACKUP_DIR/links"
+    rm "$f"
+  else
+    mv "$f" "$f.disabled-by-$APP"
+  fi
 done
 
-cat > "$SITE" <<EOF
-server {
-    listen 80;
-    listen [::]:80;
-    server_name $SERVER_NAMES;
-
+proxy_block() {
+  cat <<EOF
     client_max_body_size 5m;
 
     location / {
@@ -244,8 +281,61 @@ server {
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection "upgrade";
     }
-}
 EOF
+}
+
+# Reuse an existing Let's Encrypt certificate when it covers every name and isn't
+# about to expire, so the site stays on HTTPS throughout the switch. Otherwise
+# serve HTTP first and let certbot add HTTPS below.
+CERT_DIR="/etc/letsencrypt/live/$DOMAIN"
+HAVE_CERT=0
+if [[ -f "$CERT_DIR/fullchain.pem" && -f "$CERT_DIR/privkey.pem" ]]; then
+  sans=$(openssl x509 -in "$CERT_DIR/fullchain.pem" -noout -ext subjectAltName 2>/dev/null || true)
+  HAVE_CERT=1
+  for name in $SERVER_NAMES; do
+    grep -qE "DNS:${name//./\\.}(,|$)" <<<"$sans" || HAVE_CERT=0
+  done
+  openssl x509 -in "$CERT_DIR/fullchain.pem" -noout -checkend 86400 >/dev/null || HAVE_CERT=0
+fi
+
+if [[ $HAVE_CERT -eq 1 ]]; then
+  log "Reusing the existing certificate in $CERT_DIR"
+  {
+    cat <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $SERVER_NAMES;
+    return 301 https://\$host\$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name $SERVER_NAMES;
+
+    ssl_certificate $CERT_DIR/fullchain.pem;
+    ssl_certificate_key $CERT_DIR/privkey.pem;
+EOF
+    [[ -f /etc/letsencrypt/options-ssl-nginx.conf ]] && echo "    include /etc/letsencrypt/options-ssl-nginx.conf;"
+    [[ -f /etc/letsencrypt/ssl-dhparams.pem ]] && echo "    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;"
+    echo
+    proxy_block
+    echo "}"
+  } > "$SITE"
+else
+  {
+    cat <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $SERVER_NAMES;
+
+EOF
+    proxy_block
+    echo "}"
+  } > "$SITE"
+fi
 ln -sf "$SITE" "/etc/nginx/sites-enabled/$APP"
 
 restore_nginx() {
@@ -253,8 +343,11 @@ restore_nginx() {
   rm -f "/etc/nginx/sites-enabled/$APP"
   if [[ -f "$BACKUP_DIR/$APP" ]]; then cp -a "$BACKUP_DIR/$APP" "$SITE"; else rm -f "$SITE"; fi
   for f in "${conflicts[@]}"; do
-    if [[ -e "$f.disabled-by-$APP" ]]; then mv "$f.disabled-by-$APP" "$f"; else cp -a "$BACKUP_DIR/$(basename "$f")" "$f"; fi
+    if [[ -e "$f.disabled-by-$APP" ]]; then mv "$f.disabled-by-$APP" "$f"; fi
   done
+  while IFS=$'\t' read -r link target; do
+    ln -sfn "$target" "$link"
+  done < "$BACKUP_DIR/links"
   nginx -t && systemctl reload nginx
 }
 if ! nginx -t 2>/tmp/$APP-nginx-test.log; then
@@ -266,6 +359,10 @@ systemctl reload nginx
 log "nginx now serves $SERVER_NAMES (backups in $BACKUP_DIR)"
 
 # ---------------------------------------------------------------- https
+if [[ $HAVE_CERT -eq 1 ]]; then
+  log "Done: https://$DOMAIN (certbot's renewal timer keeps renewing the certificate)"
+  exit 0
+fi
 if ! command -v certbot >/dev/null; then
   log "Installing certbot"
   apt-get install -y -qq certbot python3-certbot-nginx
