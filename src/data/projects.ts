@@ -43,7 +43,7 @@ export const projectDetails: Record<string, ProjectDetails> = {
       "Strimz lets you open a .torrent file, paste a magnet link or pick a movie from the built-in library, and playback starts as soon as enough of it has arrived. It registers itself as a .torrent handler, so double-clicking a torrent opens it straight in the player.",
       "Under the hood an Electron shell launches a local Node.js + WebTorrent backend that streams pieces to a React player over a token-protected local API. FFmpeg converts audio codecs the player can't decode, and transcodes 4K/HDR movies on the fly for Chromecast, using the GPU encoder when one is available.",
     ],
-    platform: "Windows · macOS · Linux",
+    platform: "Windows",
     type: "Desktop app",
     highlights: [
       "Instant playback from torrents & magnet links",
