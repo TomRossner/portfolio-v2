@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { Tech } from "@/data/tech";
 import { cn } from "@/lib/cn";
 
@@ -11,7 +10,16 @@ export function TechBadge({ tech, size = "md" }: { tech: Tech; size?: "sm" | "md
         size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm",
       )}
     >
-      <Image src={tech.logo} alt="" width={20} height={20} className={cn(size === "sm" ? "size-4" : "size-5", tech.mono && "dark:invert")} unoptimized />
+      {/* Logos can be uploads from the dashboard, so a plain <img> rather than next/image. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={tech.logo}
+        alt=""
+        width={20}
+        height={20}
+        loading="lazy"
+        className={cn("object-contain", size === "sm" ? "size-4" : "size-5", tech.mono && "dark:invert")}
+      />
       {tech.name}
     </span>
   );

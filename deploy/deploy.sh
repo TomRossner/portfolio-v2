@@ -16,9 +16,13 @@
 #   - runs it as the systemd service `portfolio-v2` on 127.0.0.1:<port>
 #   - adds an nginx site for the domain and gets a Let's Encrypt certificate with certbot
 #
-# Build-time settings live in /etc/portfolio-v2.env (mode 600), e.g.
-#   NEXT_PUBLIC_API_URL=https://api.example.com
+# Settings live in /etc/portfolio-v2.env (mode 640), e.g.
+#   CONTENT_API_URL=http://127.0.0.1:5006       content API from TomRossner/portfolio-panel
+#   NEXT_PUBLIC_API_URL=https://api.example.com  email backend for the contact form
 #   NEXT_PUBLIC_SITE_URL=https://tomrossner.dev
+# Projects, the About text, tech stack and resume are read from the content API at
+# runtime (refreshed every minute), and /api/public, /api/resume and /uploads are
+# proxied to it by the app itself, so nginx needs no extra rules for them.
 # Re-run the same command to deploy the latest `main`.
 set -euo pipefail
 
@@ -111,7 +115,9 @@ fi
 if [[ ! -f "$ENV_FILE" ]]; then
   log "Creating $ENV_FILE (edit it, then re-run to rebuild)"
   cat > "$ENV_FILE" <<EOF
-# Build-time settings for $APP. Re-run deploy.sh after changing them.
+# Settings for $APP. Re-run deploy.sh after changing them.
+# Content API (portfolio-panel) that serves projects, About text, tech stack and resume:
+CONTENT_API_URL=http://127.0.0.1:5006
 # Email backend that receives POST /send-email from the contact form:
 #NEXT_PUBLIC_API_URL=https://api.example.com
 NEXT_PUBLIC_SITE_URL=https://$DOMAIN
@@ -119,6 +125,13 @@ EOF
 fi
 chown root:"$APP_USER" "$ENV_FILE"
 chmod 640 "$ENV_FILE"
+content_api=$(grep -E '^CONTENT_API_URL=' "$ENV_FILE" | tail -1 | cut -d= -f2-)
+content_api=${content_api:-http://127.0.0.1:5006}
+if curl -fsS -o /dev/null "$content_api/api/public/projects"; then
+  log "Content API reachable at $content_api"
+else
+  warn "Content API not reachable at $content_api: the site will use its built-in content until it is."
+fi
 grep -q '^NEXT_PUBLIC_API_URL=' "$ENV_FILE" || warn "NEXT_PUBLIC_API_URL is not set in $ENV_FILE: the contact form will not send email."
 
 # ---------------------------------------------------------------- build

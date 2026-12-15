@@ -7,6 +7,10 @@ export type Tech = {
 
 const tech = (name: string, file: string, mono = false): Tech => ({ name, logo: `/tech/${file}.svg`, mono });
 
+/** Logos that are black (by technology name), inverted in dark mode. Also applies to API logos. */
+const MONO_LOGOS = new Set(["next.js", "nextjs", "express", "express.js", "socket.io", "cursor", "cursor ai"]);
+export const isMonoLogo = (name: string) => MONO_LOGOS.has(name.trim().toLowerCase());
+
 /** Every technology that can be referenced from the stack or a project. */
 export const TECH = {
   nextjs: tech("Next.js", "nextjs", true),

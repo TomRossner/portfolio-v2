@@ -1,6 +1,6 @@
 import { BsCodeSlash, BsDownload } from "react-icons/bs";
 import { TbWorldWww } from "react-icons/tb";
-import type { Project } from "@/data/projects";
+import type { Project } from "@/lib/content";
 import { buttonClass } from "@/lib/styles";
 
 export function ProjectLinks({ project, size = "md" }: { project: Project; size?: "sm" | "md" }) {

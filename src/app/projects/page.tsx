@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { BsGithub } from "react-icons/bs";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { Heading } from "@/components/ui/Heading";
-import { projects } from "@/data/projects";
 import { SITE } from "@/data/site";
+import { getProjects } from "@/lib/content";
 import { buttonClass } from "@/lib/styles";
 
 export const metadata: Metadata = {
@@ -11,7 +11,11 @@ export const metadata: Metadata = {
   description: `Desktop and web apps built by ${SITE.name}.`,
 };
 
-export default function ProjectsPage() {
+export const revalidate = 60; // seconds; keep in sync with REVALIDATE
+
+export default async function ProjectsPage() {
+  const projects = await getProjects();
+
   return (
     <section className="mx-auto w-full max-w-7xl px-6 py-10 sm:px-10 lg:px-16 lg:py-16">
       <Heading>Projects</Heading>
@@ -21,6 +25,9 @@ export default function ProjectsPage() {
       </p>
 
       <div className="mt-10 grid gap-8 md:grid-cols-2">
+        {projects.length === 0 && (
+          <p className="text-neutral-500 md:col-span-2">No projects yet. Check back soon!</p>
+        )}
         {projects.map((project, i) => (
           <ProjectCard key={project.slug} project={project} featured={i === 0} />
         ))}

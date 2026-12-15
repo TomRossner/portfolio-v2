@@ -5,30 +5,32 @@ import { IoArrowBack, IoArrowForward, IoCheckmark } from "react-icons/io5";
 import { ProjectLinks } from "@/components/projects/ProjectLinks";
 import { ProjectMedia } from "@/components/projects/ProjectMedia";
 import { TechBadge } from "@/components/ui/TechBadge";
-import { getProject, projects } from "@/data/projects";
-import { TECH } from "@/data/tech";
+import { getProject, getProjects } from "@/lib/content";
 
 type Params = { params: Promise<{ slug: string }> };
 
-export const dynamicParams = false;
+// Projects added in the dashboard after the build are rendered on first visit.
+export const dynamicParams = true;
+export const revalidate = 60;
 
-export function generateStaticParams() {
-  return projects.map(({ slug }) => ({ slug }));
+export async function generateStaticParams() {
+  return (await getProjects()).map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const project = getProject((await params).slug);
+  const project = await getProject((await params).slug);
   if (!project) return {};
   return {
     title: project.name,
     description: project.summary,
-    openGraph: { images: [project.media.cover] },
+    openGraph: project.media ? { images: [project.media.cover] } : undefined,
   };
 }
 
 export default async function ProjectPage({ params }: Params) {
   const { slug } = await params;
-  const project = getProject(slug);
+  const projects = await getProjects();
+  const project = projects.find((p) => p.slug === slug);
   if (!project) notFound();
 
   const index = projects.indexOf(project);
@@ -53,14 +55,20 @@ export default async function ProjectPage({ params }: Params) {
           </span>
           <h1 className="font-display text-[clamp(2.25rem,6vw,3.5rem)] leading-tight font-bold">{project.name}</h1>
           <p className="mt-1 text-lg text-neutral-600 dark:text-neutral-400">{project.tagline}</p>
-          <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-            <span className="rounded-full bg-neutral-900 px-3 py-1 text-white dark:bg-white dark:text-neutral-900">
-              {project.type}
-            </span>
-            <span className="rounded-full border border-neutral-300 px-3 py-1 dark:border-neutral-700">
-              {project.platform}
-            </span>
-          </div>
+          {(project.type || project.platform) && (
+            <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+              {project.type && (
+                <span className="rounded-full bg-neutral-900 px-3 py-1 text-white dark:bg-white dark:text-neutral-900">
+                  {project.type}
+                </span>
+              )}
+              {project.platform && (
+                <span className="rounded-full border border-neutral-300 px-3 py-1 dark:border-neutral-700">
+                  {project.platform}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <ProjectLinks project={project} />
       </header>
@@ -68,7 +76,7 @@ export default async function ProjectPage({ params }: Params) {
       <div className="mt-8 border-2 border-neutral-900 shadow-[8px_8px_0_0_rgb(0_0_0)] dark:border-white dark:shadow-[8px_8px_0_0_rgb(255_255_255/0.9)]">
         <ProjectMedia project={project} variant="showcase" priority sizes="(min-width: 1152px) 1100px, 100vw" />
       </div>
-      {project.media.video && (
+      {project.media?.video && (
         <p className="mt-4 text-center text-sm text-neutral-500">A short walkthrough of {project.name}&apos;s key features.</p>
       )}
 
@@ -81,7 +89,9 @@ export default async function ProjectPage({ params }: Params) {
             ))}
           </div>
 
-          <h2 className="mt-12 text-sm font-bold tracking-widest text-neutral-500 uppercase">Key features</h2>
+          {project.features.length > 0 && (
+            <h2 className="mt-12 text-sm font-bold tracking-widest text-neutral-500 uppercase">Key features</h2>
+          )}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {project.features.map((group) => (
               <section
@@ -105,9 +115,9 @@ export default async function ProjectPage({ params }: Params) {
         <aside className="lg:sticky lg:top-28 lg:self-start">
           <h2 className="text-sm font-bold tracking-widest text-neutral-500 uppercase">Built with</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {project.tech.map((key) => (
-              <li key={key}>
-                <TechBadge tech={TECH[key]} />
+            {project.tech.map((tech) => (
+              <li key={tech.name}>
+                <TechBadge tech={tech} />
               </li>
             ))}
           </ul>

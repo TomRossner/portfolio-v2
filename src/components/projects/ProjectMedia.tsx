@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { IoPlay } from "react-icons/io5";
-import type { Project } from "@/data/projects";
+import type { Project } from "@/lib/content";
 import { cn } from "@/lib/cn";
 
 type ProjectMediaProps = {
@@ -19,7 +19,8 @@ type ProjectMediaProps = {
 };
 
 export function ProjectMedia({ project, variant, priority, sizes, className }: ProjectMediaProps) {
-  const { cover, video } = project.media;
+  const cover = project.media?.cover;
+  const video = project.media?.video;
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -65,18 +66,27 @@ export function ProjectMedia({ project, variant, priority, sizes, className }: P
       onPointerLeave={stopPreview}
       className={cn("relative aspect-video w-full overflow-hidden bg-neutral-900", className)}
     >
-      <Image
-        src={cover}
-        alt={`${project.name} screenshot`}
-        fill
-        priority={priority}
-        sizes={sizes ?? "(min-width: 1024px) 50vw, 100vw"}
-        className={cn(
-          "object-cover object-top transition-all duration-700",
-          variant === "preview" && "group-hover:scale-[1.03]",
-          playing && "opacity-0",
-        )}
-      />
+      {cover ? (
+        <Image
+          src={cover}
+          alt={`${project.name} screenshot`}
+          fill
+          priority={priority}
+          sizes={sizes ?? "(min-width: 1024px) 50vw, 100vw"}
+          className={cn(
+            "object-cover object-top transition-all duration-700",
+            variant === "preview" && "group-hover:scale-[1.03]",
+            playing && "opacity-0",
+          )}
+        />
+      ) : (
+        // No cover yet (e.g. a project just added in the dashboard): a typographic placeholder.
+        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_top_right,rgb(64_64_64),rgb(10_10_10)_70%)] p-6">
+          <span className="font-display text-[clamp(2rem,6vw,3.5rem)] font-bold text-white/90 transition-transform duration-700 group-hover:scale-105">
+            {project.name}
+          </span>
+        </div>
+      )}
 
       {video && (
         <video
@@ -102,8 +112,11 @@ export function ProjectMedia({ project, variant, priority, sizes, className }: P
         <>
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-white">
-            <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">{project.type}</span>
-            <span className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">{project.platform}</span>
+            {[project.type, project.platform].filter(Boolean).map((label) => (
+              <span key={label} className="rounded-full bg-white/15 px-2.5 py-1 backdrop-blur-sm">
+                {label}
+              </span>
+            ))}
             {video && (
               <span
                 className={cn(

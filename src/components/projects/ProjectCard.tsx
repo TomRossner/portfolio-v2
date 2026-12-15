@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { IoArrowForward, IoCheckmark } from "react-icons/io5";
-import type { Project } from "@/data/projects";
-import { TECH } from "@/data/tech";
+import type { Project } from "@/lib/content";
 import { cn } from "@/lib/cn";
 import { TechBadge } from "@/components/ui/TechBadge";
 import { ProjectLinks } from "./ProjectLinks";
@@ -39,19 +38,21 @@ export function ProjectCard({ project, featured = false }: { project: Project; f
 
         <p className="text-neutral-700 dark:text-neutral-300">{project.summary}</p>
 
-        <ul className="space-y-1.5 text-sm text-neutral-700 dark:text-neutral-300">
-          {project.highlights.map((h) => (
-            <li key={h} className="flex items-start gap-2">
-              <IoCheckmark className="mt-0.5 shrink-0 text-base text-neutral-900 dark:text-white" />
-              {h}
-            </li>
-          ))}
-        </ul>
+        {project.highlights.length > 0 && (
+          <ul className="space-y-1.5 text-sm text-neutral-700 dark:text-neutral-300">
+            {project.highlights.map((h) => (
+              <li key={h} className="flex items-start gap-2">
+                <IoCheckmark className="mt-0.5 shrink-0 text-base text-neutral-900 dark:text-white" />
+                {h}
+              </li>
+            ))}
+          </ul>
+        )}
 
         <ul className="flex flex-wrap gap-1.5" aria-label="Technologies">
-          {project.tech.map((key) => (
-            <li key={key}>
-              <TechBadge tech={TECH[key]} size="sm" />
+          {project.tech.map((tech) => (
+            <li key={tech.name}>
+              <TechBadge tech={tech} size="sm" />
             </li>
           ))}
         </ul>

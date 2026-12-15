@@ -8,7 +8,8 @@ export const SITE = {
   phone: "058-4844789",
   github: "https://github.com/TomRossner/",
   linkedin: "https://www.linkedin.com/in/tom-rossner/",
-  resume: "/Tom_Rossner.pdf",
+  /** Latest resume from the dashboard; falls back to /Tom_Rossner.pdf (see app/resume/route.ts). */
+  resume: "/resume",
 };
 
 export const NAV_LINKS = [
