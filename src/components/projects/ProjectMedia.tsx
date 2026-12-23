@@ -6,6 +6,9 @@ import { IoPlay } from "react-icons/io5";
 import type { Project } from "@/lib/content";
 import { cn } from "@/lib/cn";
 
+/** Covers wider than this (e.g. a logo banner) are shown whole instead of cropped to fill the frame. */
+const BANNER_RATIO = 2;
+
 type ProjectMediaProps = {
   project: Project;
   /**
@@ -24,6 +27,7 @@ export function ProjectMedia({ project, variant, priority, sizes, className }: P
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [isBanner, setIsBanner] = useState(false);
 
   // Touch devices can't hover: play previews while they're mostly on screen.
   // Showcase players autoplay (muted) on screen too. Both honour reduced motion.
@@ -73,8 +77,10 @@ export function ProjectMedia({ project, variant, priority, sizes, className }: P
           fill
           priority={priority}
           sizes={sizes ?? "(min-width: 1024px) 50vw, 100vw"}
+          onLoad={({ currentTarget: img }) => setIsBanner(img.naturalWidth > img.naturalHeight * BANNER_RATIO)}
           className={cn(
-            "object-cover object-top transition-all duration-700",
+            "transition-[opacity,scale] duration-700",
+            isBanner ? "object-contain p-[5%]" : "object-cover object-top",
             variant === "preview" && "group-hover:scale-[1.03]",
             playing && "opacity-0",
           )}
